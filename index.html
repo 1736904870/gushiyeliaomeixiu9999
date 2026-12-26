@@ -2,7 +2,7 @@
 <!-- saved from url=(0033)https://resonance520.netlify.app/ -->
 <html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>梦角爱人</title>
 <style>
 /* 主题色变量 - 完全保留第二个文件的所有CSS */
@@ -4799,6 +4799,131 @@ input:checked + .slider:before {
 #icon-letter {font-size:0;display:grid;place-items:center;width:20px;height:20px}
 #icon-letter::before {content:"";display:block;width:7px;height:7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(225deg)}
 #section-letter .settings-section-header.collapsed #icon-letter {transform:rotate(180deg)}
+
+/* ===== 通话/视频小窗：苹果手机适配（防整页放大 + 右下角缩放点 + 头像态） ===== */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+@media (max-width: 768px) {
+  .message-input { font-size: 16px; } /* 避免苹果聚焦输入框时自动放大整页 */
+}
+.window-resize-handle {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  height: 32px;
+  z-index: 20;
+  box-sizing: border-box;
+  padding: 0 6px 6px 0;
+  align-items: flex-end;
+  justify-content: flex-end;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.window-resize-handle::after {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #000000;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
+}
+@media (hover: none) and (pointer: coarse) {
+  .call-window, .video-window {
+    resize: none;
+    min-width: 130px;
+    min-height: 100px;
+  }
+  .window-resize-handle {
+    display: flex;
+  }
+}
+.mini-timer {
+  display: none;
+}
+.call-window.mini-avatar,
+.video-window.mini-avatar {
+  width: 72px !important;
+  height: 96px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  resize: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  cursor: pointer !important;
+  transform: none !important;
+}
+.call-window.mini-avatar.active,
+.video-window.mini-avatar.active {
+  transform: none !important;
+  box-shadow: none !important;
+}
+.mini-avatar .window-header,
+.mini-avatar .window-controls,
+.mini-avatar .window-resize-handle,
+.mini-avatar .calling-text,
+.mini-avatar .in-call-text,
+.mini-avatar .call-buttons,
+.mini-avatar .call-timer {
+  display: none !important;
+}
+.mini-avatar .window-content {
+  flex: 0 0 auto !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+.mini-avatar .call-avatar,
+.mini-avatar .video-avatar {
+  width: 62px !important;
+  height: 62px !important;
+  margin: 0 !important;
+  border-width: 2px !important;
+  border-color: #000000 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  background: var(--bg-panel);
+  cursor: pointer !important;
+}
+.mini-avatar .mini-timer {
+  display: block !important;
+  margin-top: 5px !important;
+  padding: 2px 7px !important;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #222222 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  font-family: monospace !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.night-mode .mini-avatar .mini-timer {
+  background: rgba(0, 0, 0, 0.9) !important;
+  color: #eeeeee !important;
+}
 </style></head>
 <body>
 <!-- 背景图片容器 -->
@@ -9664,6 +9789,8 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
                     </div>
                 ` : ''}
             </div>
+            <div class="mini-timer">00:00:00</div>
+            <div class="window-resize-handle"></div>
         `;
         
         document.body.appendChild(callWindow);
@@ -9678,8 +9805,14 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
         
         callWindow.querySelector('#closeCall')?.addEventListener('click', () => this.endCall());
         callWindow.querySelector('#minimizeCall')?.addEventListener('click', () => {
-            callWindow.style.display = callWindow.style.display === 'none' ? 'flex' : 'none';
+            callWindow.classList.add('mini-avatar');
         });
+        callWindow.addEventListener('click', (e) => {
+            if (!callWindow.classList.contains('mini-avatar')) return;
+            if (e.target.closest('.window-btn')) return;
+            this.restoreCallWindow(callWindow);
+        });
+        this.attachWindowResizeHandle(callWindow);
         
         if (type === 'incoming' && this.appData.communicationSettings?.autoAcceptCalls) {
             setTimeout(() => {
@@ -9730,6 +9863,8 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
                     </div>
                 ` : ''}
             </div>
+            <div class="mini-timer">00:00:00</div>
+            <div class="window-resize-handle"></div>
         `;
         
         document.body.appendChild(videoWindow);
@@ -9744,8 +9879,14 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
         
         videoWindow.querySelector('#closeVideo')?.addEventListener('click', () => this.endVideo());
         videoWindow.querySelector('#minimizeVideo')?.addEventListener('click', () => {
-            videoWindow.style.display = videoWindow.style.display === 'none' ? 'flex' : 'none';
+            videoWindow.classList.add('mini-avatar');
         });
+        videoWindow.addEventListener('click', (e) => {
+            if (!videoWindow.classList.contains('mini-avatar')) return;
+            if (e.target.closest('.window-btn')) return;
+            this.restoreCallWindow(videoWindow);
+        });
+        this.attachWindowResizeHandle(videoWindow);
         
         if (type === 'incoming' && this.appData.communicationSettings?.autoAcceptVideos) {
             setTimeout(() => {
@@ -9754,6 +9895,77 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
         }
     }
     
+    restoreCallWindow(windowElement) {
+        windowElement.classList.remove('mini-avatar');
+        const rect = windowElement.getBoundingClientRect();
+        const left = Math.max(0, Math.min(parseFloat(windowElement.style.left) || 0, window.innerWidth - rect.width));
+        const top = Math.max(0, Math.min(parseFloat(windowElement.style.top) || 0, window.innerHeight - rect.height));
+        windowElement.style.left = left + 'px';
+        windowElement.style.top = top + 'px';
+    }
+
+    attachWindowResizeHandle(windowElement) {
+        const handle = windowElement.querySelector('.window-resize-handle');
+        if (!handle) return;
+
+        let resizing = false;
+        let startX = 0, startY = 0, startW = 0, startH = 0;
+
+        const onStart = (clientX, clientY, e) => {
+            if (windowElement.classList.contains('mini-avatar')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = windowElement.getBoundingClientRect();
+            resizing = true;
+            startX = clientX;
+            startY = clientY;
+            startW = rect.width;
+            startH = rect.height;
+            windowElement.style.transition = 'none';
+        };
+
+        const onMove = (clientX, clientY, e) => {
+            if (!resizing) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = windowElement.getBoundingClientRect();
+            const maxW = Math.max(130, window.innerWidth - rect.left - 6);
+            const maxH = Math.max(100, window.innerHeight - rect.top - 6);
+            const w = Math.max(130, Math.min(maxW, startW + clientX - startX));
+            const h = Math.max(100, Math.min(maxH, startH + clientY - startY));
+            windowElement.style.width = w + 'px';
+            windowElement.style.height = h + 'px';
+        };
+
+        const onEnd = () => {
+            resizing = false;
+            windowElement.style.transition = '';
+        };
+
+        handle.addEventListener('pointerdown', (e) => {
+            if (handle.setPointerCapture) {
+                try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+            }
+            onStart(e.clientX, e.clientY, e);
+        }, { passive: false });
+        handle.addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY, e), { passive: false });
+        handle.addEventListener('pointerup', onEnd);
+        handle.addEventListener('pointercancel', onEnd);
+
+        if (!window.PointerEvent) {
+            handle.addEventListener('touchstart', (e) => {
+                const t = e.touches[0];
+                if (t) onStart(t.clientX, t.clientY, e);
+            }, { passive: false });
+            handle.addEventListener('touchmove', (e) => {
+                const t = e.touches[0];
+                if (t) onMove(t.clientX, t.clientY, e);
+            }, { passive: false });
+            handle.addEventListener('touchend', onEnd);
+            handle.addEventListener('touchcancel', onEnd);
+        }
+    }
+
     makeWindowDraggable(windowElement) {
         let isDragging = false;
         let offsetX, offsetY;
@@ -10063,6 +10275,7 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
             
             const timer = document.getElementById(timerId);
             if (timer) timer.textContent = timerText;
+            document.querySelectorAll('.mini-timer').forEach(el => { el.textContent = timerText; });
         }, 1000);
     }
     
@@ -15876,4 +16089,14 @@ class MomentsApp {
 </script>
 
 
-</div></body></html>
+</div>
+<script>
+(function () {
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('dblclick', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.call-window, .video-window')) e.preventDefault();
+  }, false);
+})();
+</script>
+</body></html>
